@@ -2,8 +2,11 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QFont>
-#include <QDebug>
+#include <iostream>
 #include <cmath>
+
+#define LOG_INFO  std::cout << "[INFO] "
+#define LOG_WARN  std::cout << "[WARN] "
 
 GpuDisplay::GpuDisplay(QWidget* parent)
     : QWidget(parent)
@@ -93,20 +96,20 @@ void GpuDisplay::buildUI() {
 void GpuDisplay::start(const SshConfig& config, double intervalSec) {
     m_intervalSec = std::max(0.1, intervalSec);
 
-    qDebug() << "[SSH] 开始连接" << config.host.c_str() << ":" << config.port
-             << "用户:" << config.username.c_str();
+    LOG_INFO << "SSH 开始连接 " << config.host << ":" << config.port
+             << " 用户:" << config.username << std::endl;
     m_statusLabel->setText("🔗 正在连接...");
     m_statusLabel->setStyleSheet("font-size: 12px; color: #dcdcaa;");
 
     if (m_ssh.connectTo(config)) {
-        qDebug() << "[SSH] 连接成功!";
+        LOG_INFO << "SSH 连接成功!" << std::endl;
         m_statusLabel->setText("✅ 已连接");
         m_statusLabel->setStyleSheet("font-size: 12px; color: #4ec9b0;");
         m_timer->start(static_cast<int>(m_intervalSec * 1000));
-        qDebug() << "[定时器] 刷新间隔:" << m_intervalSec << "秒, 立即执行首次查询...";
+        LOG_INFO << "定时器已启动, 刷新间隔: " << m_intervalSec << " 秒" << std::endl;
         refreshGpuData();
     } else {
-        qWarning() << "[SSH] 连接失败:" << m_ssh.lastError().c_str();
+        LOG_WARN << "SSH 连接失败: " << m_ssh.lastError() << std::endl;
         showError(QString::fromStdString(m_ssh.lastError()));
     }
 }
@@ -119,19 +122,17 @@ void GpuDisplay::stop() {
 }
 
 void GpuDisplay::refreshGpuData() {
-    qDebug() << "[查询] 正在查询 GPU 数据...";
     auto gpuList = m_ssh.queryGpuInfo();
     if (!gpuList.empty()) {
-        qDebug() << "[查询] 成功, 解析到" << gpuList.size() << "个 GPU";
         const auto& gpu = gpuList[0];
-        qDebug() << "[数据]" << gpu.gpu_name.c_str()
-                 << "| 温度:" << gpu.temperature_celsius << "°C"
-                 << "| 利用率:" << gpu.gpu_utilization_percent << "%"
-                 << "| 显存:" << gpu.memory_used_mb << "/" << gpu.memory_total_mb << "MB"
-                 << "| 进程:" << gpu.processes.size() << "个";
+        LOG_INFO << "刷新: " << gpu.gpu_name
+                 << " | 温度:" << gpu.temperature_celsius << "C"
+                 << " | 利用率:" << gpu.gpu_utilization_percent << "%"
+                 << " | 显存:" << gpu.memory_used_mb << "/" << gpu.memory_total_mb << "MB"
+                 << " | 进程:" << gpu.processes.size() << "个" << std::endl;
         updateDisplay(gpuList);
     } else {
-        qWarning() << "[查询] 失败:" << m_ssh.lastError().c_str();
+        LOG_WARN << "查询失败: " << m_ssh.lastError() << std::endl;
         showError("查询失败: " + QString::fromStdString(m_ssh.lastError()));
     }
 }
