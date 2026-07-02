@@ -66,30 +66,28 @@ endif()
 # ====================================
 # 部署 Qt 平台插件 (vcpkg manifest mode)
 # ====================================
-# Qt 运行时需要在 exe 同级目录找到 platforms/qwindows.dll
-# vcpkg 安装在 ${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/
-# Debug 构建需要 debug 版本的插件
-foreach(PLUGIN_PREFIX "" "debug/")
-    set(VCPKG_PLUGINS_CANDIDATE "${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/${PLUGIN_PREFIX}Qt6/plugins")
-    if(EXISTS "${VCPKG_PLUGINS_CANDIDATE}/platforms/qwindowsd.dll")
-        set(VCPKG_PLUGINS_DIR "${VCPKG_PLUGINS_CANDIDATE}")
-        set(QT_PLATFORM_DLL "qwindowsd.dll")
-    elseif(EXISTS "${VCPKG_PLUGINS_CANDIDATE}/platforms/qwindows.dll")
-        set(VCPKG_PLUGINS_DIR "${VCPKG_PLUGINS_CANDIDATE}")
-        set(QT_PLATFORM_DLL "qwindows.dll")
-    endif()
-endforeach()
+set(VCPKG_ROOT "${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows")
 
-if(DEFINED VCPKG_PLUGINS_DIR AND DEFINED QT_PLATFORM_DLL)
+# Debug: 复制 debug 版 qwindowsd.dll
+if(EXISTS "${VCPKG_ROOT}/debug/Qt6/plugins/platforms/qwindowsd.dll")
     add_custom_command(TARGET GpuMonitorCpp POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${VCPKG_PLUGINS_DIR}/platforms/${QT_PLATFORM_DLL}"
+            "${VCPKG_ROOT}/debug/Qt6/plugins/platforms/qwindowsd.dll"
             "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms/"
-        COMMENT "Deploying Qt6 platform plugin (${QT_PLATFORM_DLL})..."
+        COMMENT "Deploying Qt6 debug platform plugin (qwindowsd.dll)..."
     )
-else()
-    message(WARNING "Qt6 platform plugin not found — manual deployment may be required")
+endif()
+
+# Release: 复制 release 版 qwindows.dll
+if(EXISTS "${VCPKG_ROOT}/Qt6/plugins/platforms/qwindows.dll")
+    add_custom_command(TARGET GpuMonitorCpp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${VCPKG_ROOT}/Qt6/plugins/platforms/qwindows.dll"
+            "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms/"
+        COMMENT "Deploying Qt6 release platform plugin (qwindows.dll)..."
+    )
 endif()
 
 # Windows-specific settings
