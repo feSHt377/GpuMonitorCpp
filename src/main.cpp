@@ -5,6 +5,8 @@
 #include <QGuiApplication>
 #include <QScreen>
 #include <QVBoxLayout>
+#include <QDebug>
+#include <QSysInfo>
 
 #include "ui/gpu_display.h"
 #include "services/ssh_service.h"
@@ -63,6 +65,11 @@ int main(int argc, char* argv[]) {
     app.setApplicationName("GpuMonitorCpp");
     app.setApplicationVersion("0.1.0");
 
+    qDebug() << "========================================";
+    qDebug() << "  GpuMonitorCpp v0.1.0 启动";
+    qDebug() << "  Qt" << qVersion() << "| C++20 | libssh2 |" << QSysInfo::productType();
+    qDebug() << "========================================";
+
     // Fusion 暗色主题
     if (QStyleFactory::keys().contains("Fusion")) {
         app.setStyle(QStyleFactory::create("Fusion"));
@@ -84,7 +91,8 @@ int main(int argc, char* argv[]) {
 
     if (args.size() < 3) {
         printUsage(argv[0]);
-        // 无参数时仍然启动 GUI（作为设置窗口使用）
+        qWarning() << "[参数] 命令行参数不足 (需要 >=3, 实际:" << args.size() << ")";
+        qWarning() << "[参数] 将以无连接模式启动 GUI";
     }
 
     SshConfig config;
@@ -92,10 +100,14 @@ int main(int argc, char* argv[]) {
 
     if (args.size() >= 3) {
         config = parseArgs(args);
+        qDebug() << "[参数] 主机:" << config.host.c_str() << "端口:" << config.port;
+        qDebug() << "[参数] 用户名:" << config.username.c_str();
+        qDebug() << "[参数] 密码:" << QString(config.password.size(), '*');
         if (args.size() >= 4) {
             interval = args[3].toDouble();
             if (interval <= 0.01) interval = 0.1;
         }
+        qDebug() << "[参数] 刷新间隔:" << interval << "秒";
     }
 
     // ====== 主窗口 ======
@@ -115,6 +127,7 @@ int main(int argc, char* argv[]) {
 
     // 如果有命令行参数，直接连接
     if (args.size() >= 3) {
+        qDebug() << "[连接] 正在连接" << config.host.c_str() << ":" << config.port << "...";
         gpuDisplay->start(config, interval);
     }
 
@@ -129,5 +142,6 @@ int main(int argc, char* argv[]) {
         );
     }
 
+    qDebug() << "[窗口] 主窗口已显示";
     return app.exec();
 }

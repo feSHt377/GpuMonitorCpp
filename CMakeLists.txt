@@ -93,8 +93,9 @@ endif()
 
 # Windows-specific settings
 if(WIN32)
-    # GUI 子系统（无控制台窗口）
+    # Debug 模式显示控制台（方便查看 qDebug 输出）
+    # Release 模式隐藏控制台
     set_target_properties(GpuMonitorCpp PROPERTIES
-        WIN32_EXECUTABLE ON
+        WIN32_EXECUTABLE $<IF:$<CONFIG:Debug>,OFF,ON>
     )
 endif()
