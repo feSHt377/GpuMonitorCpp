@@ -1,17 +1,13 @@
 #include <QApplication>
 #include <QMainWindow>
 #include <QStyleFactory>
-#include <QSurfaceFormat>
 #include <QMessageBox>
-#include <QLabel>
-#include <QVBoxLayout>
-#include <QGroupBox>
 #include <QGuiApplication>
 #include <QScreen>
-#include <QSysInfo>
+#include <QVBoxLayout>
 
+#include "ui/gpu_display.h"
 #include "services/ssh_service.h"
-#include "utils/string_utils.h"
 #include "models/gpu_info.h"
 
 #ifdef _WIN32
@@ -20,13 +16,44 @@
 #endif
 
 /**
- * @brief 程序入口点 — Qt GUI 应用
- * 
- * 开发计划 1.3: 创建 main.cpp 入口 + QApplication 骨架
- * 开发计划 1.4: 验证构建: 空白窗口能启动
+ * @brief 打印使用帮助
  */
+static void printUsage(const char* prog) {
+    printf("GpuMonitorCpp — NVIDIA GPU 远程监控工具\n\n");
+    printf("用法: %s <主机:端口> <用户名> <密码> [刷新间隔秒数]\n\n", prog);
+    printf("示例:\n");
+    printf("  %s 100.64.0.13:22 fuzihan password\n", prog);
+    printf("  %s 100.64.0.13:22 fuzihan password 0.5\n", prog);
+    printf("\n参数:\n");
+    printf("  主机:端口      SSH 服务器地址和端口（默认端口 22）\n");
+    printf("  用户名          SSH 登录用户名\n");
+    printf("  密码            SSH 登录密码\n");
+    printf("  刷新间隔        数据刷新间隔，单位秒（默认 1.0）\n");
+}
+
+/**
+ * @brief 解析 "host:port" 格式的主机地址
+ */
+static SshConfig parseArgs(const QStringList& args) {
+    SshConfig config;
+
+    // host:port
+    QString hostPort = args[0];
+    int colonPos = hostPort.lastIndexOf(':');
+    if (colonPos > 0) {
+        config.host = hostPort.left(colonPos).toStdString();
+        config.port = hostPort.mid(colonPos + 1).toInt();
+    } else {
+        config.host = hostPort.toStdString();
+        config.port = 22;
+    }
+
+    config.username = args[1].toStdString();
+    config.password = args[2].toStdString();
+    return config;
+}
+
 int main(int argc, char* argv[]) {
-    // Windows 终端编码设置（调试用）
 #ifdef _WIN32
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
@@ -35,102 +62,70 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName("GpuMonitorCpp");
     app.setApplicationVersion("0.1.0");
-    app.setOrganizationName("GpuMonitor");
-    app.setOrganizationDomain("gpumonitordpp.local");
 
-    // 尝试使用 Fusion 暗色主题
+    // Fusion 暗色主题
     if (QStyleFactory::keys().contains("Fusion")) {
         app.setStyle(QStyleFactory::create("Fusion"));
     }
 
-    // 暗色主题样式表
-    const QString dark_stylesheet = R"(
-        QMainWindow {
-            background-color: #1e1e1e;
-        }
-        QWidget {
-            background-color: #1e1e1e;
-            color: #d4d4d4;
-            font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
-            font-size: 13px;
-        }
-        QLabel {
-            color: #d4d4d4;
-        }
-        QGroupBox {
-            border: 1px solid #3a3a3a;
-            border-radius: 4px;
-            margin-top: 12px;
-            padding-top: 10px;
-            font-weight: bold;
-        }
-        QGroupBox::title {
-            subcontrol-origin: margin;
-            left: 10px;
-            padding: 0 5px;
-        }
+    const QString darkStyle = R"(
+        QMainWindow { background-color: #1e1e1e; }
+        QWidget { background-color: #1e1e1e; color: #d4d4d4; font-family: "Segoe UI", "Microsoft YaHei", sans-serif; font-size: 12px; }
+        QLabel { color: #d4d4d4; }
+        QGroupBox { border: 1px solid #3a3a3a; border-radius: 4px; margin-top: 12px; padding-top: 10px; font-weight: bold; }
+        QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 5px; }
     )";
-    app.setStyleSheet(dark_stylesheet);
+    app.setStyleSheet(darkStyle);
+
+    // ====== 命令行参数解析 ======
+    QStringList args = QCoreApplication::arguments();
+    // 移除程序名本身
+    args.removeFirst();
+
+    if (args.size() < 3) {
+        printUsage(argv[0]);
+        // 无参数时仍然启动 GUI（作为设置窗口使用）
+    }
+
+    SshConfig config;
+    double interval = 1.0;
+
+    if (args.size() >= 3) {
+        config = parseArgs(args);
+        if (args.size() >= 4) {
+            interval = args[3].toDouble();
+            if (interval <= 0.01) interval = 0.1;
+        }
+    }
 
     // ====== 主窗口 ======
-    QMainWindow main_window;
-    main_window.setWindowTitle("GpuMonitorCpp — GPU 远程监控");
-    main_window.resize(520, 380);
-    main_window.setWindowIcon(QIcon(":/icon.png"));
+    QMainWindow mainWindow;
+    mainWindow.setWindowTitle("GpuMonitorCpp — GPU 远程监控");
+    mainWindow.resize(500, 520);
 
     // 中央部件
-    QWidget* central = new QWidget(&main_window);
-    main_window.setCentralWidget(central);
+    QWidget* central = new QWidget(&mainWindow);
+    mainWindow.setCentralWidget(central);
     QVBoxLayout* layout = new QVBoxLayout(central);
-    layout->setSpacing(12);
-    layout->setContentsMargins(20, 20, 20, 20);
+    layout->setContentsMargins(0, 0, 0, 0);
 
-    // 标题
-    QLabel* title = new QLabel("🎮 GpuMonitorCpp");
-    title->setStyleSheet("font-size: 20px; font-weight: bold; color: #4ec9b0; padding: 8px 0;");
-    layout->addWidget(title);
+    // GPU 数据面板
+    GpuDisplay* gpuDisplay = new GpuDisplay(&mainWindow);
+    layout->addWidget(gpuDisplay);
 
-    // 系统信息
-    QLabel* sys_info = new QLabel();
-    QString info_text = QString("Qt %1 | C++20 | libssh2 | %2")
-        .arg(qVersion())
-        .arg(QSysInfo::productType().toUpper());
-    sys_info->setText(info_text);
-    sys_info->setStyleSheet("color: #808080; padding: 4px 0;");
-    layout->addWidget(sys_info);
+    // 如果有命令行参数，直接连接
+    if (args.size() >= 3) {
+        gpuDisplay->start(config, interval);
+    }
 
-    // SSH 测试区域
-    QGroupBox* ssh_group = new QGroupBox("SSH 连接测试");
-    QVBoxLayout* ssh_layout = new QVBoxLayout(ssh_group);
-
-    QLabel* ssh_status = new QLabel("✅ Qt 应用启动成功 — 阶段一完成");
-    ssh_status->setStyleSheet("color: #4ec9b0; padding: 8px;");
-    ssh_layout->addWidget(ssh_status);
-
-    QLabel* next_step = new QLabel(
-        "下一步: 实现 SSH 配置面板 + 覆盖层设置\n"
-        "(开发计划 阶段三 → 阶段四)"
-    );
-    next_step->setStyleSheet("color: #808080; padding: 4px;");
-    next_step->setWordWrap(true);
-    ssh_layout->addWidget(next_step);
-
-    layout->addWidget(ssh_group);
-    layout->addStretch();
-
-    // 底部状态栏
-    QLabel* footer = new QLabel("© 2026 GpuMonitorCpp — Built with Qt 6");
-    footer->setStyleSheet("color: #505050; font-size: 11px; padding: 4px;");
-    footer->setAlignment(Qt::AlignCenter);
-    layout->addWidget(footer);
-
-    main_window.show();
+    // 居中显示
+    mainWindow.show();
     QScreen* screen = QGuiApplication::primaryScreen();
     if (screen) {
         QRect geom = screen->availableGeometry();
-        main_window.move(
-            (geom.width() - main_window.width()) / 2,
-            (geom.height() - main_window.height()) / 2
+        mainWindow.move(
+            (geom.width() - mainWindow.width()) / 2,
+            (geom.height() - mainWindow.height()) / 2
         );
     }
 

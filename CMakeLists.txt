@@ -47,6 +47,7 @@ add_executable(GpuMonitorCpp
     src/main.cpp
     src/utils/string_utils.cpp
     src/services/ssh_service.cpp
+    src/ui/gpu_display.cpp
 )
 
 target_link_libraries(GpuMonitorCpp PRIVATE
