@@ -1,0 +1,71 @@
+# ====================================
+# 构建输出
+# ====================================
+build/
+out/
+
+# ====================================
+# vcpkg 包管理
+# ====================================
+vcpkg_installed/
+vcpkg-manifest-install.log
+
+# ====================================
+# Visual Studio
+# ====================================
+.vs/
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+*.sln
+*.slnx
+
+# ====================================
+# CMake 生成文件
+# ====================================
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+*.cmake
+
+# ====================================
+# 编译产物
+# ====================================
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+*.ilk
+*.obj
+*.o
+*.a
+*.lib
+*.exp
+*.tlog
+*.lastbuildstate
+*.idb
+*.ipdb
+*.iobj
+*.ipch
+*.log
+*.recipe
+*.manifest
+*.res
+*.aps
+*.suo
+*.sdf
+*.opensdf
+
+# ====================================
+# Debug/IDE
+# ====================================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/settings.json

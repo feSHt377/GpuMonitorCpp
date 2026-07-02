@@ -1,3 +1,0 @@
-E:/文档/GpuMonitorCpp/build/CMakeFiles/GpuMonitorCpp.dir
-E:/文档/GpuMonitorCpp/build/CMakeFiles/ALL_BUILD.dir
-E:/文档/GpuMonitorCpp/build/CMakeFiles/ZERO_CHECK.dir
