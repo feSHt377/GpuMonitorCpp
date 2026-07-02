@@ -51,23 +51,23 @@ GpuMonitorCpp/
 
 ## ✅ 开发任务清单
 
-### 🔴 阶段一：项目骨架与环境搭建
+### 🔴 阶段一：项目骨架与环境搭建 ✅ 完成
 
 | # | 任务 | 状态 | 说明 |
 |---|------|------|------|
-| 1.1 | 创建 CMakeLists.txt + vcpkg.json | ⬜ | 配置 Qt6(Widgets)、libssh2、nlohmann/json |
-| 1.2 | 配置 CMakePresets.json | ⬜ | Debug/Release/MinSizeRel 预设 |
-| 1.3 | 创建 main.cpp 入口 + QApplication 骨架 | ⬜ | 基础消息循环、资源初始化 |
-| 1.4 | 验证构建: 空白窗口能启动 | ⬜ | 确保 Qt 静态链接成功运行 |
+| 1.1 | 创建 CMakeLists.txt + vcpkg.json | ✅ | 配置 Qt6(Widgets)、libssh2、nlohmann/json |
+| 1.2 | 配置 CMakePresets.json | ✅ | Debug/Release/MinSizeRel 预设 |
+| 1.3 | 创建 main.cpp 入口 + QApplication 骨架 | ✅ | 基础消息循环、暗色主题样式表 |
+| 1.4 | 验证构建: 空白窗口能启动 | ✅ | Qt6 GUI 正常启动 |
 
-### 🟠 阶段二：数据层 — SSH + GPU 数据
+### 🟠 阶段二：数据层 — SSH + GPU 数据 ✅ 完成
 
 | # | 任务 | 状态 | 说明 |
 |---|------|------|------|
-| 2.1 | 定义 `GpuInfo` 数据结构 | ⬜ | 温度/利用率/显存/功耗/风扇/时钟等字段 |
-| 2.2 | 实现 `SshService` 连接管理 | ⬜ | libssh2 封装：连接、认证、断开、重连 |
-| 2.3 | 实现 `nvidia-smi` 命令执行 | ⬜ | SSH 远程执行 `nvidia-smi --query-gpu=... --format=csv` |
-| 2.4 | 实现 `nvidia-smi` 输出解析器 | ⬜ | 解析 CSV 输出 → `GpuInfo` 结构体 |
+| 2.1 | 定义 `GpuInfo` 数据结构 | ✅ | 温度/利用率/显存/功耗/风扇/时钟等字段 |
+| 2.2 | 实现 `SshService` 连接管理 | ✅ | libssh2 封装：连接、认证、断开、重连 |
+| 2.3 | 实现 `nvidia-smi` 命令执行 | ✅ | SSH 远程执行 `nvidia-smi` |
+| 2.4 | 实现 `nvidia-smi` 输出解析器 | ✅ | 解析表格/CSV 输出 → `GpuInfo` 结构体 |
 | 2.5 | 编写单元测试 | ⬜ | 解析正确性验证 (离线样本数据) |
 
 ### 🟡 阶段三：配置管理

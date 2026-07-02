@@ -61,6 +61,22 @@ if(WIN32)
     target_link_libraries(GpuMonitorCpp PRIVATE ws2_32)
 endif()
 
+# ====================================
+# 部署 Qt 平台插件 (vcpkg manifest mode)
+# ====================================
+# Qt 运行时需要在 exe 同级目录找到 platforms/qwindows.dll
+# vcpkg 安装在 ${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/
+set(VCPKG_PLUGINS_DIR "${CMAKE_BINARY_DIR}/vcpkg_installed/x64-windows/Qt6/plugins")
+if(EXISTS "${VCPKG_PLUGINS_DIR}/platforms/qwindows.dll")
+    add_custom_command(TARGET GpuMonitorCpp POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            "${VCPKG_PLUGINS_DIR}/platforms/qwindows.dll"
+            "$<TARGET_FILE_DIR:GpuMonitorCpp>/platforms/"
+        COMMENT "Deploying Qt6 platform plugin (qwindows.dll)..."
+    )
+endif()
+
 # Windows-specific settings
 if(WIN32)
     # GUI 子系统（无控制台窗口）
