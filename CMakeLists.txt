@@ -29,6 +29,7 @@ find_package(libssh2 CONFIG REQUIRED)
 # Main executable
 add_executable(GpuMonitorCpp
     src/main.cpp
+    src/utils/string_utils.cpp
 )
 
 target_link_libraries(GpuMonitorCpp PRIVATE

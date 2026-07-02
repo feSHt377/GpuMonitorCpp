@@ -2,6 +2,8 @@
 #include <string>     // 字符串处理
 #include <vector>     // 动态数组（当前未使用，但常用于存储多个 GPU 信息等）
 #include <libssh2.h>  // libssh2 核心头文件，提供 SSH 连接、认证、命令执行等功能
+#include "utils/string_utils.h"  // nvidia-smi 输出解析器
+#include "models/gpu_info.h"     // GPU 数据模型
 
 #ifdef _WIN32
 // 先定义这个宏，避免 windows.h 包含不必要的头文件，防止和 winsock2.h 冲突
@@ -262,14 +264,56 @@ int main(int argc, char* argv[]) {
     }
 
     // ================= 第四步：执行远程测试命令 =================
-    std::cout << "\n[信息] 正在执行远程测试命令: whoami" << std::endl;
-    std::string result = ssh_exec_command(session, "whoami");
+    std::cout << "\n[信息] 正在执行远程测试命令: nvidia-smi" << std::endl;
+    std::string result = ssh_exec_command(session, "nvidia-smi");
     
     if (!result.empty()) {
-        std::cout << "[成功] 命令执行成功，输出如下:" << std::endl;
+        std::cout << "[成功] 命令执行成功，原始输出如下:" << std::endl;
         std::cout << "----------------------------------------" << std::endl;
         std::cout << result;
         std::cout << "----------------------------------------" << std::endl;
+        
+        // 解析 nvidia-smi 输出
+        std::cout << "\n[信息] 正在解析 GPU 数据..." << std::endl;
+        auto gpu_list = NvidiaSmiParser::parseAuto(result);
+        
+        if (!gpu_list.empty()) {
+            std::cout << "[成功] 解析到 " << gpu_list.size() << " 个 GPU 的信息" << std::endl;
+            
+            for (const auto& gpu : gpu_list) {
+                std::cout << "\n========== GPU " << gpu.gpu_id << " ==========" << std::endl;
+                std::cout << "  名称:           " << gpu.gpu_name << std::endl;
+                std::cout << "  驱动版本:       " << gpu.driver_version << std::endl;
+                std::cout << "  CUDA 版本:      " << gpu.cuda_version << std::endl;
+                std::cout << "  查询时间:       " << gpu.query_timestamp << std::endl;
+                std::cout << "\n  --- 性能指标 ---" << std::endl;
+                std::cout << "  核心温度:       " << gpu.temperature_celsius << "°C" << std::endl;
+                std::cout << "  风扇转速:       " << gpu.fan_speed_percent << "%" << std::endl;
+                std::cout << "  GPU 利用率:     " << gpu.gpu_utilization_percent << "%" << std::endl;
+                std::cout << "  性能状态:       " << gpu.performance_state << std::endl;
+                std::cout << "  当前功耗:       " << gpu.power_usage_watts << "W / " << gpu.power_cap_watts << "W" << std::endl;
+                std::cout << "\n  --- 显存信息 ---" << std::endl;
+                std::cout << "  显存占用:       " << gpu.memory_used_mb << "MB / " << gpu.memory_total_mb << "MB";
+                if (gpu.memory_total_mb > 0) {
+                    double pct = static_cast<double>(gpu.memory_used_mb) / gpu.memory_total_mb * 100.0;
+                    std::cout << " (" << static_cast<int>(pct) << "%)";
+                }
+                std::cout << std::endl;
+                
+                // 进程信息
+                if (!gpu.processes.empty()) {
+                    std::cout << "\n  --- 占用进程 (" << gpu.processes.size() << " 个) ---" << std::endl;
+                    for (const auto& proc : gpu.processes) {
+                        std::cout << "    PID: " << proc.pid 
+                                  << " | " << proc.process_name 
+                                  << " | 显存: " << proc.gpu_memory_mb << "MB"
+                                  << " | 类型: " << proc.type << std::endl;
+                    }
+                }
+            }
+        } else {
+            std::cerr << "[警告] 未能解析 GPU 数据" << std::endl;
+        }
     } else {
         std::cerr << "[警告] 命令执行无输出或失败" << std::endl;
     }
