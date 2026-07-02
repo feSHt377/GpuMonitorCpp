@@ -1,0 +1,7 @@
+{
+  "name": "gpumonitordpp",
+  "version": "0.1.0",
+  "dependencies": [
+    "libssh2"
+  ]
+}

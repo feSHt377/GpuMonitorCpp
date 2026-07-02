@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="18.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="E:\文档\GpuMonitorCpp\build\debug\CMakeFiles\1c0bd98294c0edf2cc2c7656aa6a3266\generate.stamp.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{B7F14890-2B7D-3B1D-8A92-46EA69134089}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

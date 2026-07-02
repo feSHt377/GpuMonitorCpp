@@ -1,0 +1,6 @@
+{
+    "cmake.configurePresetsPath": "${workspaceFolder}/CMakePresets.json",
+    "cmake.defaultVariant": "debug",
+    "cmake.buildBeforeRun": true,
+    "cmake.showOutputAt": "panel"
+}

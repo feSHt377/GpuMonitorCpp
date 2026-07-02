@@ -1,0 +1,22 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GpuMonitorCpp - Debug SSH",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}/build/debug/Debug/GpuMonitorCpp.exe",
+            "args": [
+                "100.64.0.13",   // ← 修改为你的远程主机 IP
+                "22",              // ← SSH 端口
+                "fuzihan",           // ← 用户名
+                "password"    // ← 密码
+            ],
+            "stopAtEntry": false,
+            "cwd": "${workspaceFolder}",
+            "environment": [],
+            "console": "integratedTerminal",
+            "preLaunchTask": "CMake: build debug"
+        }
+    ]
+}
