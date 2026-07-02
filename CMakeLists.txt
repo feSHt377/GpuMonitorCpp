@@ -23,23 +23,48 @@ endif()
 # Export compile_commands.json for IDE IntelliSense
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Find libssh2 via vcpkg
+# ====================================
+# 依赖查找
+# ====================================
+
+# Qt6 (Widgets + Core)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Core)
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
+
+# libssh2
 find_package(libssh2 CONFIG REQUIRED)
 
-# Main executable
+# nlohmann/json (header-only)
+find_package(nlohmann_json CONFIG REQUIRED)
+
+# ====================================
+# 可执行文件
+# ====================================
+
 add_executable(GpuMonitorCpp
     src/main.cpp
     src/utils/string_utils.cpp
+    src/services/ssh_service.cpp
 )
 
 target_link_libraries(GpuMonitorCpp PRIVATE
+    Qt6::Widgets
+    Qt6::Core
     libssh2::libssh2
+    nlohmann_json::nlohmann_json
 )
+
+# Windows 需要链接 Winsock 库
+if(WIN32)
+    target_link_libraries(GpuMonitorCpp PRIVATE ws2_32)
+endif()
 
 # Windows-specific settings
 if(WIN32)
-    # Console subsystem
+    # GUI 子系统（无控制台窗口）
     set_target_properties(GpuMonitorCpp PROPERTIES
-        WIN32_EXECUTABLE OFF
+        WIN32_EXECUTABLE ON
     )
 endif()

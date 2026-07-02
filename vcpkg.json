@@ -2,6 +2,8 @@
   "name": "gpumonitordpp",
   "version": "0.1.0",
   "dependencies": [
-    "libssh2"
+    "libssh2",
+    "qtbase",
+    "nlohmann-json"
   ]
 }
