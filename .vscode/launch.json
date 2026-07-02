@@ -10,7 +10,8 @@
                 "100.64.0.13",   // ← 修改为你的远程主机 IP
                 "22",              // ← SSH 端口
                 "fuzihan",           // ← 用户名
-                "password"    // ← 密码
+                "password",    // ← 密码
+                "0.1"
             ],
             "stopAtEntry": false,
             "cwd": "${workspaceFolder}",

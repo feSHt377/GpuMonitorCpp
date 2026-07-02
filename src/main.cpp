@@ -7,9 +7,11 @@
 #include <QVBoxLayout>
 #include <QSysInfo>
 #include <iostream>
+#include <filesystem>
 
 #include "ui/gpu_display.h"
 #include "services/ssh_service.h"
+#include "services/config_service.h"
 #include "models/gpu_info.h"
 
 #ifdef _WIN32
@@ -108,23 +110,25 @@ int main(int argc, char* argv[]) {
     QStringList args = QCoreApplication::arguments();
     args.removeFirst();
 
+    // 获取可执行文件所在目录
+    std::string exeDir = std::filesystem::path(argv[0]).parent_path().string();
+    LOG_INFO << "程序目录: " << exeDir << std::endl;
+
+    // 加载配置文件
+    AppConfig fileConfig = ConfigService::load(exeDir);
+    LOG_INFO << "配置文件: " << ConfigService::configPath(exeDir) << std::endl;
+
     LOG_INFO << "共收到 " << args.size() << " 个参数:" << std::endl;
     for (int i = 0; i < args.size(); i++) {
         LOG_INFO << "  arg[" << i << "] = " << args[i].toStdString() << std::endl;
     }
 
-    if (args.size() < 3) {
-        printUsage(argv[0]);
-        LOG_WARN << "命令行参数不足 (需要 >=3, 实际: " << args.size() << ")" << std::endl;
-        LOG_WARN << "将以无连接模式启动 GUI" << std::endl;
-    }
-
     SshConfig config;
-    double interval = 1.0;
+    double interval = fileConfig.interval; // 默认使用配置文件中的间隔
 
     if (args.size() >= 3) {
         config = parseArgs(args);
-        LOG_INFO << "解析结果:" << std::endl;
+        LOG_INFO << "命令行参数解析结果:" << std::endl;
         LOG_INFO << "  主机:     " << config.host << std::endl;
         LOG_INFO << "  端口:     " << config.port << std::endl;
         LOG_INFO << "  用户名:   " << config.username << std::endl;
@@ -136,12 +140,37 @@ int main(int argc, char* argv[]) {
         for (const QChar& ch : lastArg) {
             if (!ch.isDigit() && ch != '.') { isNum = false; break; }
         }
-        // 排除是密码的情况 (args 只有 3 或 4 个时最后一个可能是密码)
         if (isNum && args.size() >= 4) {
             interval = lastArg.toDouble();
         }
-        if (interval <= 0.01) interval = 1.0;
         LOG_INFO << "  刷新间隔: " << interval << " 秒" << std::endl;
+    } else {
+        // 无命令行参数时，使用配置文件
+        config.host = fileConfig.host;
+        config.port = fileConfig.port;
+        config.username = fileConfig.username;
+        config.password = fileConfig.password;
+
+        if (!config.host.empty()) {
+            LOG_INFO << "使用配置文件中的连接信息:" << std::endl;
+            LOG_INFO << "  主机:     " << config.host << std::endl;
+            LOG_INFO << "  端口:     " << config.port << std::endl;
+            LOG_INFO << "  用户名:   " << config.username << std::endl;
+            LOG_INFO << "  密码:     " << config.password << std::endl;
+            LOG_INFO << "  刷新间隔: " << interval << " 秒" << std::endl;
+        } else {
+            LOG_WARN << "无命令行参数且配置文件为空，将以无连接模式启动" << std::endl;
+        }
+    }
+
+    // 如果有命令行参数，保存到配置文件（方便下次无参启动）
+    if (args.size() >= 3 && !config.host.empty()) {
+        fileConfig.host = config.host;
+        fileConfig.port = config.port;
+        fileConfig.username = config.username;
+        fileConfig.password = config.password;
+        fileConfig.interval = interval;
+        ConfigService::save(exeDir, fileConfig);
     }
 
     // ====== 主窗口 ======
@@ -157,7 +186,7 @@ int main(int argc, char* argv[]) {
     GpuDisplay* gpuDisplay = new GpuDisplay(&mainWindow);
     layout->addWidget(gpuDisplay);
 
-    if (args.size() >= 3 && !config.host.empty()) {
+    if (!config.host.empty()) {
         LOG_INFO << "正在连接 " << config.host << ":" << config.port << " ..." << std::endl;
         gpuDisplay->start(config, interval);
     }
